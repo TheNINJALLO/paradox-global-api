@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paradox Global Ban API — Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-card: #1c2128;
+            --bg-hover: #252c35;
+            --border: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --accent-red: #f85149;
+            --accent-orange: #d29922;
+            --accent-green: #3fb950;
+            --accent-blue: #58a6ff;
+            --accent-purple: #bc8cff;
+            --accent-cyan: #39d2c0;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f85149 0%, #d29922 100%);
+            --gradient-3: linear-gradient(135deg, #3fb950 0%, #39d2c0 100%);
+            --gradient-4: linear-gradient(135deg, #58a6ff 0%, #bc8cff 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1.25rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header .version {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-blue);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .stat-card:nth-child(1)::before {
+            background: var(--gradient-2);
+        }
+
+        .stat-card:nth-child(2)::before {
+            background: var(--gradient-4);
+        }
+
+        .stat-card:nth-child(3)::before {
+            background: var(--accent-orange);
+        }
+
+        .stat-card:nth-child(4)::before {
+            background: var(--gradient-3);
+        }
+
+        .stat-card:nth-child(5)::before {
+            background: var(--gradient-1);
+        }
+
+        .stat-value {
+            font-size: 2.25rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card:nth-child(1) .stat-value {
+            color: var(--accent-red);
+        }
+
+        .stat-card:nth-child(2) .stat-value {
+            color: var(--accent-blue);
+        }
+
+        .stat-card:nth-child(3) .stat-value {
+            color: var(--accent-orange);
+        }
+
+        .stat-card:nth-child(4) .stat-value {
+            color: var(--accent-green);
+        }
+
+        .stat-card:nth-child(5) .stat-value {
+            color: var(--accent-purple);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Section headers */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 1.1rem;
+            border-radius: 2px;
+        }
+
+        .section-title.bans::before {
+            background: var(--accent-red);
+        }
+
+        .section-title.reports::before {
+            background: var(--accent-cyan);
+        }
+
+        /* Table */
+        .table-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--bg-secondary);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background: var(--bg-hover);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-ban {
+            background: rgba(248, 81, 73, 0.15);
+            color: var(--accent-red);
+        }
+
+        .badge-high-risk {
+            background: rgba(210, 153, 34, 0.15);
+            color: var(--accent-orange);
+        }
+
+        .badge-flagged {
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--accent-blue);
+        }
+
+        .severity {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .sev-1,
+        .sev-2 {
+            background: rgba(63, 185, 80, 0.2);
+            color: var(--accent-green);
+        }
+
+        .sev-3 {
+            background: rgba(210, 153, 34, 0.2);
+            color: var(--accent-orange);
+        }
+
+        .sev-4,
+        .sev-5 {
+            background: rgba(248, 81, 73, 0.2);
+            color: var(--accent-red);
+        }
+
+        .time-ago {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .empty-state {
+            padding: 3rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        /* Search bar */
+        .search-bar {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .search-bar input {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .search-bar button {
+            background: var(--accent-blue);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .search-bar button:hover {
+            opacity: 0.85;
+        }
+
+        .api-info {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .api-info code {
+            background: var(--bg-primary);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--accent-cyan);
+        }
+
+        .api-info a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>⚔️ Paradox Global Ban API</h1>
+        <div style="display:flex;align-items:center;gap:1rem;">
+            <span class="version">v1.0.0</span>
+            <a href="/logout"
+                style="color:#8b949e;font-size:0.85rem;text-decoration:none;padding:0.35rem 0.75rem;border:1px solid #30363d;border-radius:6px;transition:border-color 0.2s;"
+                onmouseover="this.style.borderColor='#f85149'" onmouseout="this.style.borderColor='#30363d'">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- API Info -->
+        <div class="api-info">
+            📡 API Docs: <a href="/docs">/docs</a> &nbsp;|&nbsp;
+            Health: <code>GET /api/health</code> &nbsp;|&nbsp;
+            Sync: <code>GET /api/sync?since=0</code> &nbsp;|&nbsp;
+            Check Player: <code>GET /api/bans/check/{name}</code>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total_bans }}</div>
+                <div class="stat-label">Active Bans</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total_flags }}</div>
+                <div class="stat-label">Flagged</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total_high_risk }}</div>
+                <div class="stat-label">High Risk</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total_reports }}</div>
+                <div class="stat-label">Total Reports</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total_servers }}</div>
+                <div class="stat-label">Servers</div>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search player name or XUID..."
+                onkeyup="if(event.key==='Enter')searchPlayer()">
+            <button onclick="searchPlayer()">Search</button>
+        </div>
+
+        <div id="searchResults" style="display:none; margin-bottom:2rem;">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>Category</th>
+                            <th>Reason</th>
+                            <th>Source</th>
+                            <th>When</th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Two column layout -->
+        <div class="two-col">
+            <!-- Recent Bans -->
+            <div>
+                <div class="section-title bans">Recent Bans & Flags</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Category</th>
+                                <th>Reason</th>
+                                <th>When</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if stats.recent_bans %}
+                            {% for ban in stats.recent_bans %}
+                            <tr>
+                                <td><strong>{{ ban.player_name }}</strong></td>
+                                <td>
+                                    {% if ban.category == 'ban' %}
+                                    <span class="badge badge-ban">BAN</span>
+                                    {% elif ban.category == 'high_risk' %}
+                                    <span class="badge badge-high-risk">HIGH RISK</span>
+                                    {% else %}
+                                    <span class="badge badge-flagged">FLAGGED</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ban.reason or '—' }}</td>
+                                <td class="time-ago" data-ts="{{ ban.banned_at }}"></td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No bans yet</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Reports -->
+            <div>
+                <div class="section-title reports">Recent Violation Reports</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Module</th>
+                                <th>Sev</th>
+                                <th>Server</th>
+                                <th>When</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if stats.recent_reports %}
+                            {% for report in stats.recent_reports %}
+                            <tr>
+                                <td><strong>{{ report.player_name }}</strong></td>
+                                <td>{{ report.module }}</td>
+                                <td><span class="severity sev-{{ report.severity }}">{{ report.severity }}</span></td>
+                                <td>{{ report.source_server or '—' }}</td>
+                                <td class="time-ago" data-ts="{{ report.reported_at }}"></td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="empty-state">No reports yet</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Time ago
+        function timeAgo(ts) {
+            const diff = Math.floor(Date.now() / 1000 - ts);
+            if (diff < 60) return diff + 's ago';
+            if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+            if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+            return Math.floor(diff / 86400) + 'd ago';
+        }
+        document.querySelectorAll('.time-ago[data-ts]').forEach(el => {
+            const ts = parseFloat(el.dataset.ts);
+            if (ts) el.textContent = timeAgo(ts);
+        });
+
+        // Player search (uses dashboard session endpoint)
+        async function searchPlayer() {
+            const name = document.getElementById('searchInput').value.trim();
+            if (!name) return;
+            try {
+                const resp = await fetch('/dashboard/search/' + encodeURIComponent(name), {
+                    credentials: 'same-origin'
+                });
+                if (resp.status === 302 || resp.redirected) {
+                    window.location.href = '/login';
+                    return;
+                }
+                const data = await resp.json();
+                const body = document.getElementById('searchBody');
+                const results = document.getElementById('searchResults');
+                body.innerHTML = '';
+                if (data.entries && data.entries.length > 0) {
+                    data.entries.forEach(e => {
+                        const cat = e.category === 'ban' ? '<span class="badge badge-ban">BAN</span>' :
+                            e.category === 'high_risk' ? '<span class="badge badge-high-risk">HIGH RISK</span>' :
+                                '<span class="badge badge-flagged">FLAGGED</span>';
+                        body.innerHTML += '<tr><td><strong>' + e.player_name + '</strong></td><td>' + cat + '</td><td>' + (e.reason || '—') + '</td><td>' + (e.source_server || '—') + '</td><td>' + timeAgo(e.banned_at) + '</td></tr>';
+                    });
+                } else {
+                    body.innerHTML = '<tr><td colspan="5" class="empty-state">No records found for "' + name + '"</td></tr>';
+                }
+                results.style.display = 'block';
+            } catch (e) {
+                alert('Search failed: ' + e.message);
+            }
+        }
+    </script>
+</body>
+
+</html>
